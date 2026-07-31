@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>房贷计算器</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text: #1f2328;
+    --text-muted: #6b7280;
+    --text-faint: #9ca3af;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --success: #16a34a;
+    --success-soft: #f0fdf4;
+    --warn: #d97706;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --radius: 10px;
+  }
+  html.dark {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --border-strong: #484f58;
+    --text: #e6edf3;
+    --text-muted: #9198a1;
+    --text-faint: #6e7681;
+    --accent: #58a6ff;
+    --accent-hover: #79b8ff;
+    --accent-soft: #1a2332;
+    --danger: #f87171;
+    --danger-soft: #2a1a1c;
+    --success: #3fb950;
+    --success-soft: #12241a;
+    --warn: #f0b35c;
+    --shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px; background: var(--panel);
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 650; }
+  .logo .mark {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff; font-size: 16px; font-weight: 700; line-height: 1;
+  }
+  .logo .sub { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+  .spacer { flex: 1; }
+
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text-muted); cursor: pointer;
+    display: grid; place-items: center; transition: all .15s; flex-shrink: 0;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  header .icon-btn { border: none; background: transparent; }
+  header .icon-btn:hover { background: var(--bg); }
+
+  /* ---------- Main ---------- */
+  main { flex: 1; overflow-y: auto; padding: 20px 20px 60px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 18px; margin-bottom: 16px;
+  }
+  .card h2 {
+    margin: 0 0 14px; font-size: 14px; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+
+  /* ---------- 表单 ---------- */
+  .seg { display: flex; gap: 6px; }
+  .seg-btn {
+    height: 34px; padding: 0 16px;
+    border: 1px solid var(--border); border-radius: 17px;
+    background: var(--panel); color: var(--text-muted); font-size: 13px;
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  .seg-btn:hover { background: var(--bg); color: var(--text); border-color: var(--border-strong); }
+  .seg-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+  .form-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px 16px; margin-top: 14px;
+  }
+  .field label {
+    display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 5px;
+  }
+  .field .in-wrap { position: relative; }
+  .field input, .field select {
+    width: 100%; height: 38px; padding: 0 40px 0 12px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text); font-size: 14px;
+    font-family: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    outline: none; transition: border .15s, box-shadow .15s;
+    appearance: none;
+  }
+  .field select { font-family: inherit; }
+  .field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field .unit {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    font-size: 12px; color: var(--text-faint); pointer-events: none;
+  }
+  .field.hidden { display: none; }
+
+  .early-box {
+    margin-top: 14px; padding: 12px 14px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .early-box .form-grid { margin-top: 10px; }
+  .check-line { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; user-select: none; }
+  .check-line input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+
+  .calc-row { margin-top: 16px; display: flex; gap: 8px; align-items: center; }
+  .btn {
+    height: 40px; padding: 0 24px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text); font-size: 14px; cursor: pointer; transition: all .12s;
+    white-space: nowrap;
+  }
+  .btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .form-error { font-size: 12px; color: var(--danger); }
+
+  /* ---------- 结果 ---------- */
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .stat-card {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+  }
+  .stat-card .k { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .stat-card .v {
+    font-size: 20px; font-weight: 700; color: var(--text);
+    font-family: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+  }
+  .stat-card .v .small { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+  .stat-card.hero { background: var(--accent-soft); border-color: var(--accent); }
+  .stat-card.hero .v { color: var(--accent); }
+
+  .prop-bar {
+    display: flex; height: 14px; border-radius: 7px; overflow: hidden;
+    margin-top: 14px; background: var(--bg); border: 1px solid var(--border);
+  }
+  .prop-bar .seg-p { background: var(--accent); }
+  .prop-bar .seg-i { background: var(--warn); }
+  .prop-legend { display: flex; gap: 18px; margin-top: 8px; font-size: 12px; color: var(--text-muted); }
+  .prop-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+  .prop-legend .dot.p { background: var(--accent); }
+  .prop-legend .dot.i { background: var(--warn); }
+
+  .early-note {
+    margin-top: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.8;
+    background: var(--success-soft); border: 1px solid var(--success);
+    border-radius: 8px; color: var(--text);
+  }
+  .early-note b { color: var(--success); }
+
+  /* ---------- 计划表 ---------- */
+  .table-wrap { max-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--panel); color: var(--text-muted);
+    font-weight: 600; text-align: right; padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  thead th:first-child, tbody td:first-child { text-align: left; }
+  tbody td {
+    padding: 7px 12px; text-align: right; color: var(--text);
+    border-bottom: 1px solid var(--border);
+    font-family: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: var(--bg); }
+  tbody tr.early-row { background: var(--success-soft); }
+  tbody tr.early-row td { color: var(--success); font-weight: 600; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+
+  @media (max-width: 768px) {
+    header { padding: 12px 14px; }
+    main { padding: 14px 14px 50px; }
+    .logo .sub { display: none; }
+    .stat-card .v { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="mark">🏠</div>
+    <div>
+      房贷计算器
+      <div class="sub">等额本息 / 等额本金 / 组合贷 / 提前还款</div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <a class="icon-btn" href="https://github.com/wangruofeng/mortgage-calc" target="_blank" rel="noopener noreferrer" title="查看 GitHub 源码" aria-label="GitHub 源码仓库">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.37.5 0 5.78 0 12.292c0 5.211 3.438 9.63 8.205 11.188.6.111.82-.254.82-.567 0-.28-.01-1.022-.015-2.005-3.338.711-4.042-1.582-4.042-1.582-.546-1.361-1.335-1.725-1.335-1.725-1.087-.731.084-.716.084-.716 1.205.082 1.838 1.215 1.838 1.215 1.07 1.803 2.809 1.282 3.495.981.108-.763.417-1.282.76-1.577-2.665-.295-5.466-1.309-5.466-5.827 0-1.287.465-2.339 1.235-3.164-.135-.297-.54-1.498.105-3.121 0 0 1.005-.316 3.3 1.209.96-.262 1.98-.392 3-.397 1.02.005 2.04.135 3 .397 2.28-1.525 3.285-1.209 3.285-1.209.645 1.623.24 2.824.12 3.121.765.825 1.23 1.877 1.23 3.164 0 4.53-2.805 5.527-5.475 5.817.42.354.81 1.077.81 2.182 0 1.578-.015 2.846-.015 3.229 0 .309.21.678.825.562C20.565 21.917 24 17.495 24 12.292 24 5.78 18.627.5 12 .5z"/></svg>
+  </a>
+  <button class="icon-btn" id="themeBtn" title="切换深浅色"></button>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="card">
+      <h2>贷款信息</h2>
+      <div class="seg" id="loanTypeSeg">
+        <button class="seg-btn active" data-v="biz">商业贷款</button>
+        <button class="seg-btn" data-v="fund">公积金贷款</button>
+        <button class="seg-btn" data-v="mix">组合贷款</button>
+      </div>
+      <div class="form-grid">
+        <div class="field" id="fBizAmt">
+          <label>商业贷款金额</label>
+          <div class="in-wrap"><input type="number" id="bizAmt" value="100" min="0" step="1"><span class="unit">万元</span></div>
+        </div>
+        <div class="field hidden" id="fFundAmt">
+          <label>公积金贷款金额</label>
+          <div class="in-wrap"><input type="number" id="fundAmt" value="60" min="0" step="1"><span class="unit">万元</span></div>
+        </div>
+        <div class="field" id="fBizRate">
+          <label>商贷年利率</label>
+          <div class="in-wrap"><input type="number" id="bizRate" value="3.0" min="0" max="20" step="0.01"><span class="unit">%</span></div>
+        </div>
+        <div class="field hidden" id="fFundRate">
+          <label>公积金年利率</label>
+          <div class="in-wrap"><input type="number" id="fundRate" value="2.6" min="0" max="20" step="0.01"><span class="unit">%</span></div>
+        </div>
+        <div class="field">
+          <label>贷款年限</label>
+          <div class="in-wrap">
+            <select id="years">
+              <option value="5">5 年（60 期）</option>
+              <option value="10">10 年（120 期）</option>
+              <option value="15">15 年（180 期）</option>
+              <option value="20" selected>20 年（240 期）</option>
+              <option value="25">25 年（300 期）</option>
+              <option value="30">30 年（360 期）</option>
+            </select>
+            <span class="unit">▾</span>
+          </div>
+        </div>
+      </div>
+
+      <h2 style="margin-top:18px">还款方式</h2>
+      <div class="seg" id="payTypeSeg">
+        <button class="seg-btn active" data-v="ep">等额本息（月供固定）</button>
+        <button class="seg-btn" data-v="epp">等额本金（逐月递减）</button>
+      </div>
+
+      <div class="early-box">
+        <label class="check-line">
+          <input type="checkbox" id="earlyOn">
+          提前还款测算
+        </label>
+        <div class="form-grid" id="earlyFields" style="display:none">
+          <div class="field">
+            <label>在第 N 期还款后提前还</label>
+            <div class="in-wrap"><input type="number" id="earlyMonth" value="12" min="1" step="1"><span class="unit">期后</span></div>
+          </div>
+          <div class="field">
+            <label>提前还款金额</label>
+            <div class="in-wrap"><input type="number" id="earlyAmt" value="20" min="0" step="1"><span class="unit">万元</span></div>
+          </div>
+          <div class="field">
+            <label>提前还款方式</label>
+            <div class="in-wrap">
+              <select id="earlyMode">
+                <option value="shrink" selected>月供不变，缩短期限</option>
+                <option value="reduce">期限不变，减少月供</option>
+              </select>
+              <span class="unit">▾</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="calc-row">
+        <button class="btn primary" id="calcBtn">开始计算</button>
+        <span class="form-error" id="formError"></span>
+      </div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none">
+      <h2>计算结果</h2>
+      <div class="stat-grid" id="statGrid"></div>
+      <div class="prop-bar" id="propBar">
+        <div class="seg-p"></div>
+        <div class="seg-i"></div>
+      </div>
+      <div class="prop-legend">
+        <span><span class="dot p"></span>本金 <span id="legendP"></span></span>
+        <span><span class="dot i"></span>利息 <span id="legendI"></span></span>
+      </div>
+      <div class="early-note" id="earlyNote" style="display:none"></div>
+    </div>
+
+    <div class="card" id="scheduleCard" style="display:none">
+      <h2>还款计划表</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>期数</th><th>月供（元）</th><th>本金（元）</th><th>利息（元）</th><th>剩余本金（元）</th></tr>
+          </thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   房贷计算器
+   - 商业 / 公积金 / 组合贷款
+   - 等额本息 / 等额本金
+   - 提前还款：缩短期限 or 减少月供
+   - 还款计划表 + 本金利息占比
+   ========================================================= */
+
+const $ = id => document.getElementById(id);
+
+/* ---------- 分段按钮 ---------- */
+function initSeg(id, onChange) {
+  const seg = $(id);
+  seg.addEventListener('click', e => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    seg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    onChange(btn.dataset.v);
+  });
+  return () => seg.querySelector('.seg-btn.active').dataset.v;
+}
+
+const getLoanType = initSeg('loanTypeSeg', syncLoanFields);
+const getPayType = initSeg('payTypeSeg', () => {});
+
+function syncLoanFields(type) {
+  const showBiz = type !== 'fund';
+  const showFund = type !== 'biz';
+  $('fBizAmt').classList.toggle('hidden', !showBiz);
+  $('fBizRate').classList.toggle('hidden', !showBiz);
+  $('fFundAmt').classList.toggle('hidden', !showFund);
+  $('fFundRate').classList.toggle('hidden', !showFund);
+}
+
+$('earlyOn').addEventListener('change', () => {
+  $('earlyFields').style.display = $('earlyOn').checked ? '' : 'none';
+});
+
+/* ---------- 核心计算 ---------- */
+// 单笔贷款月供（等额本息）
+function epMonthly(P, r, n) {
+  if (r === 0) return P / n;
+  const f = Math.pow(1 + r, n);
+  return P * r * f / (f - 1);
+}
+
+/**
+ * 生成单贷款计划
+ * P 本金（元）, r 月利率, n 期数, type 'ep'|'epp'
+ * early: { month, amt（元）, mode 'shrink'|'reduce' } | null
+ * 返回 { rows: [{m, pay, principal, interest, remain, early?}], totalInterest, totalPay }
+ */
+function buildSchedule(P, r, n, type, early) {
+  const rows = [];
+  let remain = P;
+  let totalInterest = 0;
+  let totalPay = 0;
+  let m = 1;
+  // 等额本息月供（重算时更新）；等额本金每期本金
+  let epPay = epMonthly(P, r, n);
+  let eppPrincipal = P / n;
+  let remainMonths = n;
+
+  while (remain > 0.005 && m <= n + 1200) {
+    const interest = remain * r;
+    let principal, pay;
+    if (type === 'ep') {
+      pay = epPay;
+      principal = pay - interest;
+      if (principal > remain) { principal = remain; pay = principal + interest; }
+    } else {
+      principal = Math.min(eppPrincipal, remain);
+      pay = principal + interest;
+    }
+    remain -= principal;
+    totalInterest += interest;
+    totalPay += pay;
+
+    const row = { m, pay, principal, interest, remain: Math.max(remain, 0) };
+
+    // 提前还款：本期正常还款后执行
+    if (early && m === early.month && remain > 0) {
+      const amt = Math.min(early.amt, remain);
+      remain -= amt;
+      row.early = amt;
+      row.remain = Math.max(remain, 0); // 剩余本金按提前还款后口径展示
+      totalPay += amt;
+      if (remain > 0.005) {
+        const left = remainMonths - m;
+        if (early.mode === 'reduce') {
+          // 期限不变，重算月供/每期本金
+          if (type === 'ep') epPay = epMonthly(remain, r, left);
+          else eppPrincipal = remain / left;
+        } else {
+          // 月供不变，缩短期限
+          if (type === 'ep') {
+            if (epPay <= remain * r) {
+              // 月供不够付利息，按 reduce 兜底
+              epPay = epMonthly(remain, r, left);
+            } else {
+              const newN = Math.ceil(-Math.log(1 - remain * r / epPay) / Math.log(1 + r));
+              remainMonths = m + Math.min(newN, left);
+            }
+          } else {
+            // 等额本金保持每期本金，剩余期数自然缩短
+            remainMonths = m + Math.ceil(remain / eppPrincipal);
+          }
+        }
+      }
+    }
+
+    rows.push(row);
+    m++;
+    if (remain <= 0.005) break;
+  }
+  return { rows, totalInterest, totalPay };
+}
+
+function fmt(v, digits = 2) {
+  return v.toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+function fmtWan(v) {
+  // 大于 1 万用万元简写
+  if (Math.abs(v) >= 10000) return fmt(v / 10000) + ' 万';
+  return fmt(v, 0) + ' 元';
+}
+
+/* ---------- 主流程 ---------- */
+function calc() {
+  const loanType = getLoanType();
+  const payType = getPayType();
+  const years = +$('years').value;
+  const n = years * 12;
+  const err = $('formError');
+  err.textContent = '';
+
+  const loans = [];
+  if (loanType !== 'fund') {
+    const amt = +$('bizAmt').value, rate = +$('bizRate').value;
+    if (!(amt > 0)) { err.textContent = '请输入商贷金额'; return; }
+    if (!(rate >= 0 && rate <= 20)) { err.textContent = '商贷利率应在 0 ~ 20% 之间'; return; }
+    loans.push({ P: amt * 10000, r: rate / 100 / 12, name: '商贷' });
+  }
+  if (loanType !== 'biz') {
+    const amt = +$('fundAmt').value, rate = +$('fundRate').value;
+    if (!(amt > 0)) { err.textContent = '请输入公积金贷款金额'; return; }
+    if (!(rate >= 0 && rate <= 20)) { err.textContent = '公积金利率应在 0 ~ 20% 之间'; return; }
+    loans.push({ P: amt * 10000, r: rate / 100 / 12, name: '公积金' });
+  }
+
+  let early = null;
+  if ($('earlyOn').checked) {
+    const em = Math.floor(+$('earlyMonth').value);
+    const ea = +$('earlyAmt').value;
+    if (!(em >= 1 && em < n)) { err.textContent = `提前还款期数应在 1 ~ ${n - 1} 之间`; return; }
+    if (!(ea > 0)) { err.textContent = '请输入提前还款金额'; return; }
+    early = { month: em, amt: ea * 10000, mode: $('earlyMode').value };
+  }
+
+  // 各贷款分别计算，按期合并
+  const parts = loans.map(l => buildSchedule(l.P, l.r, n, payType, early));
+  const maxLen = Math.max(...parts.map(p => p.rows.length));
+  const merged = [];
+  for (let i = 0; i < maxLen; i++) {
+    const row = { m: i + 1, pay: 0, principal: 0, interest: 0, remain: 0, early: 0 };
+    for (const p of parts) {
+      const r = p.rows[i];
+      if (!r) continue;
+      row.pay += r.pay; row.principal += r.principal;
+      row.interest += r.interest; row.remain += r.remain;
+      if (r.early) row.early += r.early;
+    }
+    merged.push(row);
+  }
+
+  const totalP = loans.reduce((s, l) => s + l.P, 0);
+  const totalInterest = parts.reduce((s, p) => s + p.totalInterest, 0);
+  const totalPay = parts.reduce((s, p) => s + p.totalPay, 0);
+  const first = merged[0];
+
+  renderResult({ merged, totalP, totalInterest, totalPay, first, payType, early, n });
+}
+
+function statCard(k, vHTML, hero) {
+  const d = document.createElement('div');
+  d.className = 'stat-card' + (hero ? ' hero' : '');
+  const kk = document.createElement('div');
+  kk.className = 'k';
+  kk.textContent = k;
+  const vv = document.createElement('div');
+  vv.className = 'v';
+  vv.innerHTML = vHTML; // 内容为 fmt 生成的数字与固定文案，非用户输入
+  d.appendChild(kk); d.appendChild(vv);
+  return d;
+}
+
+function renderResult({ merged, totalP, totalInterest, totalPay, first, payType, early, n }) {
+  const grid = $('statGrid');
+  grid.textContent = '';
+
+  if (payType === 'ep') {
+    grid.appendChild(statCard('每月月供', fmt(first.pay) + ' <span class="small">元</span>', true));
+  } else {
+    grid.appendChild(statCard('首月月供', fmt(first.pay) + ' <span class="small">元</span>', true));
+    const dec = merged.length > 1 ? first.pay - merged[1].pay : 0;
+    grid.appendChild(statCard('每月递减', fmt(dec) + ' <span class="small">元</span>'));
+  }
+  grid.appendChild(statCard('贷款总额', fmtWan(totalP)));
+  grid.appendChild(statCard('支付总利息', fmtWan(totalInterest)));
+  grid.appendChild(statCard('还款总额', fmtWan(totalPay)));
+
+  // 占比条
+  const pPct = totalP / totalPay * 100;
+  $('propBar').querySelector('.seg-p').style.width = pPct + '%';
+  $('propBar').querySelector('.seg-i').style.width = (100 - pPct) + '%';
+  $('legendP').textContent = fmtWan(totalP) + `（${pPct.toFixed(1)}%）`;
+  $('legendI').textContent = fmtWan(totalInterest) + `（${(100 - pPct).toFixed(1)}%）`;
+
+  // 提前还款结论
+  const note = $('earlyNote');
+  if (early) {
+    // 对比基准：无提前还款的同参数总利息
+    const loansDesc = '已在结果中体现';
+    note.style.display = '';
+    note.textContent = '';
+    const base = $('calcBtn').dataset.baseInterest;
+    const saved = base !== undefined ? +base - totalInterest : null;
+    const b = document.createElement('b');
+    b.textContent = `第 ${early.month} 期提前还款 ${fmtWan(early.amt)}`;
+    note.appendChild(b);
+    note.appendChild(document.createTextNode(
+      early.mode === 'shrink'
+        ? `，月供不变，共 ${merged.length} 期还清（原 ${n} 期）` + (saved !== null && saved > 0 ? `，节省利息约 ${fmtWan(saved)}。` : '。')
+        : `，期限不变，提前还款后月供降低` + (saved !== null && saved > 0 ? `，节省利息约 ${fmtWan(saved)}。` : '。')
+    ));
+  } else {
+    note.style.display = 'none';
+  }
+
+  // 计划表
+  const body = $('scheduleBody');
+  body.textContent = '';
+  const frag = document.createDocumentFragment();
+  for (const r of merged) {
+    const tr = document.createElement('tr');
+    if (r.early) tr.className = 'early-row';
+    const cells = [
+      r.m + (r.early ? '（提前还款）' : ''),
+      fmt(r.pay), fmt(r.principal), fmt(r.interest), fmt(r.remain),
+    ];
+    for (const c of cells) {
+      const td = document.createElement('td');
+      td.textContent = c;
+      tr.appendChild(td);
+    }
+    frag.appendChild(tr);
+  }
+  body.appendChild(frag);
+
+  $('resultCard').style.display = '';
+  $('scheduleCard').style.display = '';
+}
+
+$('calcBtn').addEventListener('click', () => {
+  // 先算基准（无提前还款）总利息，用于对比节省
+  const loanType = getLoanType();
+  const payType = getPayType();
+  const n = +$('years').value * 12;
+  let baseInterest = null;
+  try {
+    const loans = [];
+    if (loanType !== 'fund' && +$('bizAmt').value > 0 && +$('bizRate').value >= 0)
+      loans.push({ P: +$('bizAmt').value * 10000, r: +$('bizRate').value / 1200 });
+    if (loanType !== 'biz' && +$('fundAmt').value > 0 && +$('fundRate').value >= 0)
+      loans.push({ P: +$('fundAmt').value * 10000, r: +$('fundRate').value / 1200 });
+    if (loans.length) {
+      baseInterest = loans.reduce((s, l) => s + buildSchedule(l.P, l.r, n, payType, null).totalInterest, 0);
+    }
+  } catch { baseInterest = null; }
+  if (baseInterest !== null) $('calcBtn').dataset.baseInterest = baseInterest;
+  else delete $('calcBtn').dataset.baseInterest;
+  calc();
+});
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+const SVG_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+function toast(msg) {
+  const el = $('toast');
+  el.innerHTML = SVG_CHECK; // 静态常量
+  el.appendChild(document.createTextNode(msg));
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+/* ---------- 主题 ---------- */
+const SVG_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+const SVG_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const LS_THEME = 'mortgage-calc-theme';
+function applyTheme(theme) {
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  $('themeBtn').innerHTML = theme === 'dark' ? SVG_SUN : SVG_MOON;
+}
+function initTheme() {
+  const saved = localStorage.getItem(LS_THEME);
+  applyTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+}
+$('themeBtn').addEventListener('click', () => {
+  const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem(LS_THEME, next); } catch { /* 忽略 */ }
+});
+
+initTheme();
+calc();
+</script>
+</body>
+</html>
